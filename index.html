@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore DBGI samples collected in Directus, by project and taxon.">
   <title>DBGI · Sample explorer</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=5">
+  <link rel="stylesheet" href="assets/css/styles.css?v=6">
   <link rel="stylesheet" href="assets/css/refresh_status.css?v=1">
   <link rel="stylesheet" href="assets/css/hero.css?v=3">
   <link rel="stylesheet" href="assets/css/garden_progress.css">
@@ -41,7 +41,7 @@
   <script src="assets/js/collector_map.js?v=4" defer></script>
   <script src="assets/js/collectors.js?v=10" defer></script>
   <script src="assets/js/sample_network.js?v=9" defer></script>
-  <script src="assets/js/app.js?v=24" defer></script>
+  <script src="assets/js/app.js?v=25" defer></script>
 </head>
 <body>
   <header class="top"><div class="wrap header-inner"><a class="brand" href="#home"><img src="assets/dbgi-icon.png" width="176" height="198" alt="" aria-hidden="true">DBGI <span>· Sample explorer</span></a><nav aria-label="Main navigation"><a href="#home">Overview</a><a href="#samples">Samples</a><a href="#explore">Explore</a><a href="#network">Network</a><a href="#collectors">Collectors</a><a href="#compare-ms">Compare MS</a><a href="#treemap">Treemap</a><a href="#inaturalist">iNaturalist review</a></nav></div></header>
@@ -52,16 +52,26 @@
       <section id="home-view" class="view" hidden><div class="section-heading"><div><p class="eyebrow">At a glance</p><h2>From field to collection</h2></div><p class="muted" id="updated"></p></div><div class="metrics" id="metrics"></div><div class="section-heading"><div><p class="eyebrow">Living collections</p><h2>Five botanical gardens</h2></div><a href="#explore">Compare garden records and families →</a></div><div id="featured"></div><div class="note">Taxonomic counts use the linked Catalogue of Life Taxa table; unlinked field records remain unresolved. Garden-stage indicators come from Directus processing records, and observation photos from Directus Curation_Data. Missing data are never treated as proof of completion.</div></section>
       <section id="samples-view" class="view" hidden>
         <div class="section-heading"><div><p class="eyebrow">Find a record</p><h2>Samples</h2></div><p class="muted" id="result-count"></p></div>
-        <div class="filters">
-          <label>Sample ID, taxon, field name or project<input id="query" type="search" placeholder="Search records" autocomplete="off"></label>
+        <form id="sample-filters" class="filters sample-filters" aria-label="Sample filters">
+          <label>Search samples<input id="query" type="search" placeholder="Search across fields" autocomplete="off"></label>
+          <div class="sample-date-field">
+            <label for="collection-date-filter">Collection date</label>
+            <input id="collection-date-filter" type="search" placeholder="YYYY-MM-DD" autocomplete="off" aria-invalid="false" aria-describedby="collection-date-help collection-date-status">
+            <small id="collection-date-help">Use <code>...</code> for a date range</small>
+          </div>
+          <label>Sample ID<input id="sample-id-filter" type="search" placeholder="Filter sample IDs" autocomplete="off"></label>
+          <label>Resolved CoL taxon<input id="sample-taxon-filter" type="search" placeholder="Filter resolved names" autocomplete="off"></label>
+          <label>Recorded field name<input id="sample-field-filter" type="search" placeholder="Filter field names" autocomplete="off"></label>
           <label>Project<select id="project"><option value="">All projects</option></select></label>
           <label>Observation subject<select id="subject-filter"><option value="">All subjects</option></select></label>
           <label>CoL family<input id="family-query" type="search" list="family-suggestions" placeholder="Type family, e.g. Rubiaceae" autocomplete="off"><datalist id="family-suggestions"></datalist></label>
-          <label class="filter-toggle"><input id="profiled-only" type="checkbox" disabled>Profiled samples only</label>
+          <label>Extraction evidence<select id="sample-extraction-filter" disabled><option value="">Checking extraction records…</option><option value="recorded">Extraction recorded</option><option value="absent">No extraction record</option></select></label>
+          <label>MS file evidence<select id="sample-ms-filter" disabled aria-describedby="sample-ms-status"><option value="">Checking MS files…</option><option value="recorded">MS file recorded</option><option value="absent">No MS file recorded</option></select></label>
           <label>Order by<select id="sample-sort"><option value="source">Recorded sample order</option><option value="sample">Sample ID A–Z</option><option value="sample-desc">Sample ID Z–A</option><option value="taxon">Resolved name A–Z</option><option value="taxon-desc">Resolved name Z–A</option><option value="field">Field name A–Z</option><option value="family">Family A–Z</option><option value="project">Project A–Z</option><option value="date-desc">Newest collection first</option><option value="date">Oldest collection first</option><option value="profiled-desc">MS files first</option></select></label>
           <button id="clear" type="button" class="secondary">Clear filters</button>
-        </div>
-        <p id="profiled-filter-status" class="muted" role="status" aria-live="polite">Checking Directus MS files for the profiled-only filter…</p>
+        </form>
+        <p id="collection-date-status" class="sample-filter-status" role="status"></p>
+        <p id="sample-ms-status" class="sample-filter-status muted" role="status">Checking Directus MS files…</p>
         <div class="view-switch" role="group" aria-label="Sample display"><button id="view-cards" type="button" aria-pressed="true">Cards</button><button id="view-list" type="button" aria-pressed="false">List</button><button id="view-map" type="button" aria-pressed="false">Map</button></div>
         <div id="cards-panel"><div id="sample-cards" class="species-cards"></div></div>
         <div id="list-panel" hidden>
