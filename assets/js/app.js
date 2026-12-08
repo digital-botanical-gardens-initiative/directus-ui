@@ -50,7 +50,8 @@ let msProfileError = "";
 let processingIndex;
 let processingPromise;
 let processingError = "";
-let sampleView = "cards";
+let sampleView = "list";
+let sampleOrder = "source";
 let leafletPromise;
 let samplesMap;
 let markerLayer;
@@ -165,8 +166,7 @@ function resetSampleFilters() {
   selectedTreemapTaxa = null;
 }
 function browseSampleScope({project = "", family = "", subject = "", query = "", taxonId = null,
-  treemapTaxa = null, map = false, view = map ? "map" : "cards"} = {}) {
-  const order = $("sample-sort").value;
+  treemapTaxa = null, map = false, view = map ? "map" : "list"} = {}) {
   resetSampleFilters();
   selectedTaxonId = taxonId;
   selectedTreemapTaxa = treemapTaxa;
@@ -174,7 +174,6 @@ function browseSampleScope({project = "", family = "", subject = "", query = "",
   $("project").value = !dbgiGardenOnly() || !project.startsWith("p:") ? project : "";
   $("family-query").value = family;
   $("subject-filter").value = subject ? `value:${subject.trim().toLocaleLowerCase()}` : "";
-  $("sample-sort").value = order;
   sampleView = view;
   filter();
 }
@@ -772,11 +771,13 @@ function sortedSamples(items, order) {
     switch (field) {
       case "sample": return row[1];
       case "taxon": return resolvedName(taxaById.get(row[7]));
+      case "subject": return row[9] || "";
       case "field": return row[3] || "";
       case "family": return familyOf(row[7])?.[2] || "";
       case "project": return gardenOrProjectName(row[2]);
       case "date": return row[6] || "";
       case "profiled": return msProfileIndex?.byField.has(row[0]) ? 1 : 0;
+      case "processing": return Number(hasExtraction(row)) + (msProfileIndex?.byField.has(row[0]) ? 2 : 0);
       default: return row[1];
     }
   };
@@ -787,6 +788,13 @@ function sortedSamples(items, order) {
     return (descending ? -comparison : comparison) || a.row[0] - b.row[0];
   });
   return entries.map((entry) => entry.row);
+}
+function setSampleOrder(button) {
+  const header = button?.closest("th");
+  const descending = header?.getAttribute("aria-sort") === "ascending";
+  $("sample-table").tHead.querySelector("th[aria-sort]")?.removeAttribute("aria-sort");
+  header?.setAttribute("aria-sort", descending ? "descending" : "ascending");
+  sampleOrder = button ? button.dataset.sampleSort + (descending ? "-desc" : "") : "source";
 }
 const collectionTimestampPattern = /^\d{14}$/;
 function displayCollectionDate(raw) {
@@ -818,7 +826,7 @@ function matchesEvidence(selection, recorded) {
   return (selection === "recorded") === recorded;
 }
 function hasExtraction(row) {
-  return processingIndex.byField.get(row[0])?.some((record) => record[0] === "extract") ?? false;
+  return processingIndex?.byField.get(row[0])?.some((record) => record[0] === "extract") ?? false;
 }
 function filter({keepMapSelection = false} = {}) {
   if (!keepMapSelection) mapSelection = null;
@@ -847,7 +855,7 @@ function filter({keepMapSelection = false} = {}) {
     (!extraction || matchesEvidence(extraction, hasExtraction(row))) &&
     (!msEvidence || matchesEvidence(msEvidence, msProfileIndex.byField.has(row[0]))) &&
     (selectedTaxonId != null ? row[7] === selectedTaxonId : sampleSearchMatches(row, query))),
-  $("sample-sort").value);
+  sampleOrder);
   page = 0;
   renderPage();
   const located = filtered.reduce((count, row) => count + (Number.isFinite(row[4]) && Number.isFinite(row[5]) ? 1 : 0), 0);
@@ -871,11 +879,11 @@ function renderPage() {
   body.replaceChildren();
   cards.replaceChildren();
   for (const row of filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
-    renderSampleTableRow(body, row);
+    renderSampleTableRow(body, row, true);
     renderFieldSampleCard(cards, row);
   }
 }
-function renderSampleTableRow(body, row) {
+function renderSampleTableRow(body, row, includeFieldName = false) {
   const tr = element("tr", "", body);
   const cell = element("td", "", tr);
   const link = element("a", row[1], cell);
@@ -886,6 +894,7 @@ function renderSampleTableRow(body, row) {
   const taxonLink = resolved ? element("a", "", taxonCell) : taxonCell;
   scientificTaxon(taxonLink, resolved);
   if (resolved) taxonLink.href = taxonHref(resolved);
+  if (includeFieldName) element("td", row[3] || "—", tr);
   element("td", familyOf(row[7])?.[2] || "—", tr);
   element("td", gardenOrProjectName(row[2]), tr);
   element("td", displayCollectionDate(row[6]), tr);
@@ -1543,14 +1552,15 @@ async function loadProcessing() {
   }
   const extractionFilter = $("sample-extraction-filter");
   extractionFilter.disabled = !processingIndex;
-  extractionFilter.firstElementChild.textContent = processingIndex ? "Any extraction status" : "Extraction snapshot unavailable";
+  extractionFilter.firstElementChild.textContent = processingIndex ? "Any extract" : "Extraction snapshot unavailable";
   if (!$("detail-view").hidden && location.hash.startsWith("#sample/")) {
     const row = byId.get(Number(location.hash.slice(8)));
     if (row) renderProcessingDetail(row);
   }
   if (!$("species-view").hidden && location.hash.startsWith("#species/")) renderSpeciesCards();
   if (!$("taxon-view").hidden && location.hash.startsWith("#taxon/")) renderTaxonCards();
-  if (!$("samples-view").hidden) renderPage();
+  if (sampleOrder.startsWith("processing")) filter({keepMapSelection: true});
+  else if (!$("samples-view").hidden) renderPage();
 }
 
 
@@ -1583,7 +1593,7 @@ async function loadMSProfiles() {
   if (!$("compare-ms-view").hidden) renderMSCompare();
   const msFilter = $("sample-ms-filter");
   msFilter.disabled = !msProfileIndex;
-  msFilter.firstElementChild.textContent = msProfileIndex ? "Any MS file status" : "MS snapshot unavailable";
+  msFilter.firstElementChild.textContent = msProfileIndex ? "Any MS file" : "MS snapshot unavailable";
   if (!msProfileIndex) $("taxon-profiled").checked = false;
   $("taxon-profiled").disabled = !msProfileIndex;
   if (!msProfileIndex) $("species-profiled").checked = false;
@@ -1597,7 +1607,7 @@ async function loadMSProfiles() {
   $("sample-ms-status").textContent = msProfileError ?
     "MS file snapshot unavailable. Filtering by MS file evidence is disabled." :
     "Only this field sample's Directus MS files with OK/published status count.";
-  if (!$("samples-view").hidden) filter({keepMapSelection: true});
+  if (sampleOrder.startsWith("processing") || !$("samples-view").hidden) filter({keepMapSelection: true});
 }
 
 
@@ -1645,6 +1655,7 @@ async function load() {
     }
     rows = snapshot.rows;
     window.DBGIObservationSubject.populate($("subject-filter"), rows);
+    $("subject-filter").firstElementChild.textContent = "All";
     for (const taxon of snapshot.taxa) taxaById.set(taxon[0], taxon);
     const groups = new Map();
     const familyGroups = new Map();
@@ -1723,16 +1734,18 @@ async function load() {
     }
     $("species-project").append(...[...$("taxon-project").children].slice(1).map((option) => option.cloneNode(true)));
     if (dbgiGardenOnly()) {
-      for (const id of ["project", "species-project", "taxon-project", "treemap-project"]) {
+      $("sample-project-heading").textContent = "Garden";
+      $("project").setAttribute("aria-label", "Filter by garden");
+      for (const id of ["species-project", "taxon-project", "treemap-project"]) {
         $(id).parentElement.firstChild.textContent = id === "treemap-project" ? "Botanical garden" : "Garden";
         $(id).firstElementChild.textContent = "All gardens";
       }
-      for (const id of ["sample-sort", "species-sort", "taxon-sort"]) {
+      for (const id of ["species-sort", "taxon-sort"]) {
         for (const option of $(id).options) if (option.value.startsWith("project")) {
           option.textContent = option.textContent.replace("Project", "Garden");
         }
       }
-      for (const id of ["sample-rows", "species-sample-rows", "taxon-sample-rows"]) {
+      for (const id of ["species-sample-rows", "taxon-sample-rows"]) {
         $(id).closest("table").querySelectorAll("th")[4].textContent = "Garden";
       }
       const exploreSection = $("project-rows").closest("table").parentElement;
@@ -1777,7 +1790,12 @@ $("query").addEventListener("input", () => { selectedTaxonId = null; selectedTre
 $("project").addEventListener("change", () => { selectedTreemapTaxa = null; filter(); });
 $("subject-filter").addEventListener("change", filter);
 $("family-query").addEventListener("input", () => { selectedTreemapTaxa = null; filter(); });
-$("sample-sort").addEventListener("change", filter);
+$("sample-table").tHead.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-sample-sort]");
+  if (!button) return;
+  setSampleOrder(button);
+  filter({keepMapSelection: true});
+});
 for (const id of ["sample-id-filter", "sample-field-filter", "sample-taxon-filter", "collection-date-filter"]) {
   $(id).addEventListener("input", filter);
 }
@@ -1785,6 +1803,7 @@ for (const id of ["sample-extraction-filter", "sample-ms-filter"]) $(id).addEven
 $("sample-filters").addEventListener("submit", (event) => event.preventDefault());
 $("clear").addEventListener("click", () => {
   resetSampleFilters();
+  setSampleOrder();
   filter();
 });
 $("treemap-project").addEventListener("change", buildTreemap);
