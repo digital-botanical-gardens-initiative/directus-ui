@@ -5,7 +5,7 @@
 .filters .filter-toggle{display:inline-flex;align-items:center;gap:.5rem;min-width:0;padding:.55rem 0;color:var(--text);font-size:.9rem;font-weight:650;cursor:pointer}
 .filters .filter-toggle input{width:1.15rem;height:1.15rem;min-height:0;margin:0;accent-color:var(--green)}
 .sample-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:1rem 0 .55rem}
-.sample-toolbar input,.sample-toolbar button,.sample-table thead input,.sample-table thead select{border:1px solid var(--sage);border-radius:.85rem;background:#fff;color:var(--text);font-size:.85rem;min-height:1.85rem;padding:.18rem .55rem}
+.sample-toolbar input,.sample-toolbar button,.sample-table thead input,.sample-table thead select{border:1px solid var(--sage);border-radius:.375rem;background:#fff;color:var(--text);font-size:.85rem;min-height:1.85rem;padding:.18rem .55rem}
 .sample-toolbar input{width:min(15rem,100%)}.sample-toolbar button{color:var(--green)}
 .sample-table{position:relative;table-layout:fixed;min-width:62rem}
 .sample-table th{vertical-align:top;white-space:normal;padding:.45rem .55rem}
@@ -16,7 +16,7 @@
 .sample-table th[aria-sort=ascending] button [aria-hidden=true]::before{content:"↑";color:var(--green)}
 .sample-table th[aria-sort=descending] button [aria-hidden=true]::before{content:"↓";color:var(--green)}
 .sample-table thead input,.sample-table thead select{display:block;width:100%;min-width:0;margin-top:.25rem;font-weight:400}
-.sample-table .sample-date-column{width:8.25rem}.sample-table .sample-evidence-column{width:9.25rem}.sample-table .sample-actions-column{width:6.25rem}
+.sample-table .sample-date-column{width:8.75rem}.sample-table .sample-evidence-column{width:9.25rem}.sample-table .sample-actions-column{width:6.25rem}
 .sample-table .stage-badges{min-width:0}.sample-table .stage-badge{white-space:normal}
 .sample-filter-status{margin:0;font-size:.85rem}.sample-filter-status:not(:empty){margin-bottom:.55rem}
 #collection-date-status{color:#8a3020}#collection-date-filter[aria-invalid=true]{border-color:#8a3020}
