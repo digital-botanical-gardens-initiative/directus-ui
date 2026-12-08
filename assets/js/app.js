@@ -800,27 +800,27 @@ const collectionTimestampPattern = /^\d{14}$/;
 function displayCollectionDate(raw) {
   return collectionTimestampPattern.test(raw || "") ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}` : "—";
 }
-function isCollectionDay(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
-}
 function collectionDateBounds() {
-  const input = $("collection-date-filter");
-  const value = input.value.trim();
-  let bounds = null;
-  if (value) {
-    const [start, end = start, extra] = value.split(/\s*\.\.\.\s*/);
-    if (extra === undefined && isCollectionDay(start) && isCollectionDay(end) && start <= end) {
-      bounds = [start.replaceAll("-", "") + "000000", end.replaceAll("-", "") + "999999"];
-    }
-  }
-  const invalid = Boolean(value && !bounds);
-  input.setAttribute("aria-invalid", String(invalid));
-  const message = invalid ? "Date filter not applied. Use YYYY-MM-DD or two valid dates separated by ... with the earlier date first." : "";
+  const startField = $("collection-date-start");
+  const endField = $("collection-date-end");
+  const start = startField.value;
+  endField.disabled = !start;
+  endField.min = start || startField.min;
+  if (!start) endField.value = "";
+  const end = endField.value;
+  const invalidStart = !startField.validity.valid;
+  const invalidEnd = !endField.validity.valid;
+  startField.setAttribute("aria-invalid", String(invalidStart));
+  endField.setAttribute("aria-invalid", String(invalidEnd));
+  const message = invalidStart ? "Choose a valid start date." :
+    invalidEnd ? "Choose an end date on or after the start date." : "";
   const status = $("collection-date-status");
   if (status.textContent !== message) status.textContent = message;
-  return bounds;
+  const selection = message ? "Check dates" : end ? `${start} to ${end}` : start || "Calendar";
+  const summary = $("collection-date-selection");
+  if (summary.textContent !== selection) summary.textContent = selection;
+  return start && !message ?
+    [start.replaceAll("-", "") + "000000", (end || start).replaceAll("-", "") + "999999"] : null;
 }
 function matchesEvidence(selection, recorded) {
   return (selection === "recorded") === recorded;
@@ -1799,16 +1799,7 @@ $("sample-table").tHead.addEventListener("click", (event) => {
 for (const id of ["sample-id-filter", "sample-field-filter", "sample-taxon-filter"]) {
   $(id).addEventListener("input", filter);
 }
-const collectionDateInput = $("collection-date-filter");
-const collectionDatePicker = $("collection-date-picker");
-collectionDateInput.addEventListener("input", () => {
-  collectionDatePicker.value = collectionDateInput.value.trim();
-  filter();
-});
-collectionDatePicker.addEventListener("change", () => {
-  collectionDateInput.value = collectionDatePicker.value;
-  filter();
-});
+for (const id of ["collection-date-start", "collection-date-end"]) $(id).addEventListener("change", filter);
 for (const id of ["sample-extraction-filter", "sample-ms-filter"]) $(id).addEventListener("change", filter);
 $("sample-filters").addEventListener("submit", (event) => event.preventDefault());
 $("clear").addEventListener("click", () => {
