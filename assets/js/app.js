@@ -1796,9 +1796,19 @@ $("sample-table").tHead.addEventListener("click", (event) => {
   setSampleOrder(button);
   filter({keepMapSelection: true});
 });
-for (const id of ["sample-id-filter", "sample-field-filter", "sample-taxon-filter", "collection-date-filter"]) {
+for (const id of ["sample-id-filter", "sample-field-filter", "sample-taxon-filter"]) {
   $(id).addEventListener("input", filter);
 }
+const collectionDateInput = $("collection-date-filter");
+const collectionDatePicker = $("collection-date-picker");
+collectionDateInput.addEventListener("input", () => {
+  collectionDatePicker.value = collectionDateInput.value.trim();
+  filter();
+});
+collectionDatePicker.addEventListener("change", () => {
+  collectionDateInput.value = collectionDatePicker.value;
+  filter();
+});
 for (const id of ["sample-extraction-filter", "sample-ms-filter"]) $(id).addEventListener("change", filter);
 $("sample-filters").addEventListener("submit", (event) => event.preventDefault());
 $("clear").addEventListener("click", () => {

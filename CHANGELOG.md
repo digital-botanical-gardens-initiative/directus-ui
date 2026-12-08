@@ -12,6 +12,7 @@ Noteworthy user- and contributor-visible changes go under **Unreleased** until a
 - Open licensing for original code/docs (MIT), DBGI/EMI data (CC0), and separately attributed DBGI imagery and weather icons (CC BY 4.0).
 - A reusable Pages build and a copy-ready Earth Metabolome deployment workflow let the same application and Directus exports be published by two repositories without mirroring source code.
 - The Samples list has compact filters and sort arrows in its column headings, including a typed collection day or inclusive date range.
+- The collection-date filter offers a calendar picker alongside typed days and ranges.
 
 ### Changed
 
